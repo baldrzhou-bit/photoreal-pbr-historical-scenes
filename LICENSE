@@ -1,0 +1,42 @@
+aaa-historical-scene
+Copyright (c) 2026 baldrzhou-bit
+https://github.com/baldrzhou-bit/aaa-historical-scene
+
+本仓库按文件类型分别授权。以下两项许可分别适用于各自范围，不能任意二选一。
+
+一、文档、示例和配置
+
+README.md、SKILL.md、references/ 下的指南和图片、agents/ 下的配置，以及
+assets/ 下的 JSON 参数文件，采用知识共享署名—非商业性使用 4.0 国际许可协议
+（CC BY-NC 4.0）。
+
+许可全文见 LICENSES/CC-BY-NC-4.0.txt
+中文概要见 https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans
+法律文本见 https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+按许可分享时，请在合理位置保留署名、来源和许可信息，指明是否有改动并保留既有改动说明。
+署名示例为「3A 历史场景制作 · aaa-historical-scene，baldrzhou-bit，
+https://github.com/baldrzhou-bit/aaa-historical-scene ，CC BY-NC 4.0」。
+若有改动，请一并说明。
+
+二、软件代码
+
+scripts/ 下的 Python 脚本和 assets/ue/Optical42.ush 的着色器代码
+采用 PolyForm Noncommercial License 1.0.0。
+
+许可全文见 LICENSES/PolyForm-Noncommercial-1.0.0.txt
+https://polyformproject.org/licenses/noncommercial/1.0.0/
+
+Required Notice: Copyright (c) 2026 baldrzhou-bit (https://github.com/baldrzhou-bit/aaa-historical-scene)
+
+分发上述代码或其修改版时，请按许可附上许可全文或链接，并保留上面的 Required Notice。
+该许可对特定组织的允许用途有单独规定。
+
+三、授权边界
+
+欢迎按上述许可进行非商业学习、使用、Fork、修改与分享。许可未涵盖的商业用途，
+包括为营利而直接倒卖本仓库资料，请事先联系作者取得单独授权。
+
+本说明仅适用于发布者有权许可的内容。各部分许可的完整条款以对应许可原文为准。
+许可文本本身、第三方软件、链接所指内容、商标等权利归各自权利人。
+本仓库不对他人独立创作的内容主张所有权，也不限制依法无需许可的使用。
