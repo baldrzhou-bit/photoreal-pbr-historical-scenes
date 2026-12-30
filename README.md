@@ -2,13 +2,17 @@
 
 **QQ:1093831691**　|　**交流群:1142083717**
 
-这套 Codex Skill 用 **Blender** 制作可编辑的精细模型，在 **Unreal Engine** 中检验分层 PBR 材质、光照和后处理。适合复原历史建筑、街区、舰船、车辆和工业设施，也能用来排查已有工程里的穿模、塑料感、阴影过重和移动闪烁。
+**当前版本 V4.2** · Blender 精细建模与 Unreal Engine 原生实时渲染
 
-从有代表性的局部开始，先把比例、连接、表面和目标光照做完整，再推广到全场。仓库提供制作指南、检查脚本、对照图和 UE 参数示例。完整模型、场景工程和第三方插件需自行准备。
+这套 Codex Skill 适合复原历史建筑、街区、舰船、车辆和工业设施。先按史料和实际尺度完成一段可近看的样件，在本地 UE 里检查接缝、材质与光照，再把验证过的做法用到全场。
 
-![豹 2 A7A1 黄昏实机效果对照，左为 V4.1，右为 V4.2](references/examples/backlight.png)
+![豹 2A7A1 在黄昏训练场的 UE 原生实机全景](references/examples/dusk.png)
 
-*同一观察位置的两轮实机效果。左侧为 V4.1，右侧为 V4.2。可以对照车体暗面、动力舱反光和地面接触。*
+*豹 2A7A1 · 黄昏训练场 · UE 5.9 原生画面。低角度阳光照亮漆面，背光处仍能看清轮组，履带与土路之间有连续的接触阴影。*
+
+[查看近景与本地 UE 调校步骤](references/15-leopard.md) · [装甲漆面](references/examples/plate.png) · [钢索绞股](references/examples/cable.png) · [主动轮与泥痕](references/examples/hub.png)
+
+仓库包含制作指南、检查脚本、实机参考图和 UE 参数示例。请准备自己的参考资料、工程和插件。安装 Skill 后，先在目标关卡完成一个样段，按实际材质、光照和设备调整参数。
 
 ## 接入说明
 
@@ -36,7 +40,7 @@ git clone https://github.com/baldrzhou-bit/photoreal-pbr-historical-scenes.git "
 
 ### 2. 连接 Blender MCP
 
-使用 [ahujasid/mcp-for-blender 的 GitHub 仓库](https://github.com/ahujasid/mcp-for-blender)（原名 blender-mcp）。先安装 Blender 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再按上游说明安装插件并注册 MCP 服务。
+使用 [ahujasid/mcp-for-blender 的 GitHub 仓库](https://github.com/ahujasid/mcp-for-blender)。先安装 Blender 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再按上游说明安装插件并注册 MCP 服务。
 
 ```sh
 uvx mcp-for-blender install-addon
@@ -64,9 +68,13 @@ codex mcp list
 
 > 使用 `$photoreal-pbr-historical-scenes`，只读检查 Blender 和 UE 的连接。列出当前 Blender 文件、单位、UE 工程和活动关卡。暂时不要修改或保存任何文件。
 
-再从自己的参考资料和一个小样开始。
+### 5. 在本地 UE 验收第一个样段
 
-> 使用 `$photoreal-pbr-historical-scenes`，按照我提供的老车站照片复原站台。最近可走到门口 1 米处。先制作一段石阶、铁栏杆和一扇木门，在 UE 中检查比例、接缝、材质、接地和黄昏光照，等我验收后再扩展到整个站台。
+可以直接使用下面的提示，把题材和最近观察距离换成自己的需求。
+
+> 使用 `$photoreal-pbr-historical-scenes`，按照我提供的老车站照片复原站台。最近可走到门口 1 米处。先制作一段石阶、铁栏杆和一扇木门，按 Skill 的原生近观标准在本地 UE 里完成材质和黄昏光照。给我看站台全景、栏杆与石阶接头的近景、门廊背光面，并在走动时检查细杆闪烁。保存并重开关卡复核，等我验收后再扩展到整个站台。
+
+验收时看三处。铁栏杆的反光应随视角移动，掉漆处能辨出裸钢。石阶接地处有阴影，缝里仍看得见石材颗粒。门廊背光面保留木纹，走近时门框边缘没有亮边和闪动。若效果不符合预期，按[材质](references/17-layers.md)、[光照](references/14-lookdev.md)、[场景后处理](references/19-postprocess.md)的顺序排查。
 
 ## 按任务查阅
 
@@ -76,7 +84,7 @@ codex mcp list
 | 机械分件、绞索、接头和批量生成 | [硬表面](references/11-mechanical.md) · [生成顺序](references/16-generation.md) |
 | 漆面、磨损、金属反射与 AO | [分层材质](references/17-layers.md) · [遮蔽分工](references/18-occlusion.md) |
 | 实机灯光、相机覆盖和画面闪动 | [光照复核](references/14-lookdev.md) · [场景后处理](references/19-postprocess.md) · [移动稳定性](references/06-stability.md) |
-| 对照已完成的场景 | [衣阿华号](references/09-iowa.md) · [豹 2 A7A1](references/15-leopard.md) |
+| 查看实机场景案例 | [衣阿华号](references/09-iowa.md) · [豹 2 A7A1](references/15-leopard.md) |
 | 检查实际读回与交付范围 | [验收证据](references/20-proof.md) · [归档与清理](references/08-release.md) |
 
 完整索引见 [SKILL.md](SKILL.md)。脚本按需运行。`scene.py`、`transfer_check.py` 与 `lookdev_check.py` 使用 Python 3.9+ 标准库。`mesh_audit.py` 在 Blender 后台运行。`texture_audit.py` 需要 Pillow，`surface_fields.py` 需要 NumPy 和 OpenCV。案例中的参数仅用于对照，请根据自己的观察距离、场景尺度和设备重新校准。
