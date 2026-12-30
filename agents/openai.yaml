@@ -1,0 +1,4 @@
+interface:
+  display_name: "超写实PBR历史游戏场景制作"
+  short_description: "从史料、Blender 精模和分层材质到 UE 实机光照、后处理与验收"
+  default_prompt: "使用 $photoreal-pbr-historical-scenes 按参考资料和最近观察距离制作可编辑的历史场景，先验证高风险样段，再逐模块制作并在交付入口复核。"
