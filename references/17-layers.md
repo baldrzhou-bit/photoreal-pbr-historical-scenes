@@ -40,3 +40,5 @@ python3 "$SKILL/scripts/surface_fields.py" mask "$SRC/Part_Masks.png" "$OUT/Part
 ```
 
 第一条生成上述周期控制图。第二条仅用于**尚未偏置 A 的 8 位 RGBA PNG**，保留 RGBA 语义，必要时等比缩小，编码烟熏 A 并回读。重复编码会改变数值。按实际设备选择线性压缩，检查 A 没有丢失，试读纯黑、纯白、渐变及低 mip。保留未经处理的源数据。输入模板中的 Base Color 和 ORM 的 A 与独立控制图的 A 有不同含义，偏置编码只对后者的烟熏通道使用。可从[实例样例](../assets/ue/finish-examples.json)查看各类材料实际使用的独立增益。
+
+在试片和定稿时都按[材质类别和观察角度](23-surface-review.md)验收。实例名、贴图名与预期正确仍需核对实际反光。对同名实例误绑，按稳定 ID、作用对象和表面工艺拆分，明确共享或独立的参数。
