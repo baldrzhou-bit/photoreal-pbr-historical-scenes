@@ -1,8 +1,8 @@
-# 3A 历史场景制作 · aaa-historical-scene
+# 超写实PBR历史游戏场景制作
 
 **QQ:1093831691**　|　**交流群:1142083717**
 
-一个面向 **Blender + Unreal Engine** 的 Codex Skill。适合复原历史建筑、街区、舰船、车辆和工业设施，也可以接手续作，排查穿模、塑料感、阴影过重和移动闪烁。
+这套 Codex Skill 用 **Blender** 制作可编辑的精细模型，在 **Unreal Engine** 中检验分层 PBR 材质、光照和后处理。适合复原历史建筑、街区、舰船、车辆和工业设施，也能用来排查已有工程里的穿模、塑料感、阴影过重和移动闪烁。
 
 从有代表性的局部开始，先把比例、连接、表面和目标光照做完整，再推广到全场。仓库提供制作指南、检查脚本、对照图和 UE 参数示例。完整模型、场景工程和第三方插件需自行准备。
 
@@ -21,16 +21,16 @@
 **macOS / Linux**
 
 ```sh
-git clone https://github.com/baldrzhou-bit/aaa-historical-scene.git "$HOME/.agents/skills/aaa-historical-scene"
+git clone https://github.com/baldrzhou-bit/photoreal-pbr-historical-scenes.git "$HOME/.agents/skills/photoreal-pbr-historical-scenes"
 ```
 
 **Windows PowerShell**
 
 ```powershell
-git clone https://github.com/baldrzhou-bit/aaa-historical-scene.git "$HOME\.agents\skills\aaa-historical-scene"
+git clone https://github.com/baldrzhou-bit/photoreal-pbr-historical-scenes.git "$HOME\.agents\skills\photoreal-pbr-historical-scenes"
 ```
 
-也可以在 GitHub 的 **Code → Download ZIP** 下载并解压。把包含 `SKILL.md` 的文件夹改名为 `aaa-historical-scene`，放到用户主目录的 `.agents/skills/` 下。只想在某一个项目使用时，放到项目根目录的 `.agents/skills/` 下即可。两种位置选一处。
+也可以在 GitHub 的 **Code → Download ZIP** 下载并解压。把包含 `SKILL.md` 的文件夹改名为 `photoreal-pbr-historical-scenes`，放到用户主目录的 `.agents/skills/` 下。只想在某一个项目使用时，放到项目根目录的 `.agents/skills/` 下即可。两种位置选一处。
 
 如果以前安装过同名 Skill，先检查原目录，避免重复安装。保留 `agents/`、`references/`、`assets/` 和 `scripts/` 的相对位置。
 
@@ -60,13 +60,13 @@ codex mcp list
 
 ### 4. 验证并开始制作
 
-新开一个 Codex 会话，输入 `$aaa-historical-scene`。如果没有出现，检查目录层级并重启 Codex。先用一次只读检查确认两端连通。
+新开一个 Codex 会话，输入 `$photoreal-pbr-historical-scenes`。如果没有出现，检查目录层级并重启 Codex。先用一次只读检查确认两端连通。
 
-> 使用 $aaa-historical-scene，只读检查 Blender 和 UE 的连接。列出当前 Blender 文件、单位、UE 工程和活动关卡。暂时不要修改或保存任何文件。
+> 使用 `$photoreal-pbr-historical-scenes`，只读检查 Blender 和 UE 的连接。列出当前 Blender 文件、单位、UE 工程和活动关卡。暂时不要修改或保存任何文件。
 
 再从自己的参考资料和一个小样开始。
 
-> 使用 $aaa-historical-scene，按照我提供的老车站照片复原站台。最近可走到门口 1 米处。先制作一段石阶、铁栏杆和一扇木门，在 UE 中检查比例、接缝、材质、接地和黄昏光照，等我验收后再扩展到整个站台。
+> 使用 `$photoreal-pbr-historical-scenes`，按照我提供的老车站照片复原站台。最近可走到门口 1 米处。先制作一段石阶、铁栏杆和一扇木门，在 UE 中检查比例、接缝、材质、接地和黄昏光照，等我验收后再扩展到整个站台。
 
 ## 按任务查阅
 
