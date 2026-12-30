@@ -1,0 +1,64 @@
+{
+ "sky": 4.93,
+ "skyRGB": [
+  0.947,
+  0.969,
+  1.0
+ ],
+ "sourceAngle": 1.21,
+ "lux": 85200.0,
+ "fog": 0.054,
+ "pp": {
+  "white_temp": 6480.0,
+  "auto_exposure_bias": 1.252,
+  "bloom_intensity": 0.19,
+  "vignette_intensity": 0.185,
+  "lumen_scene_detail": 4.0,
+  "lumen_final_gather_quality": 3.0,
+  "lumen_reflection_quality": 3.5,
+  "lumen_scene_lighting_quality": 3.25,
+  "lumen_diffuse_color_boost": 1.025,
+  "indirect_lighting_intensity": 1.53,
+  "local_exposure_highlight_contrast_scale": 0.839,
+  "local_exposure_shadow_contrast_scale": 0.676,
+  "local_exposure_detail_strength": 1.088,
+  "color_contrast": [
+   1.0,
+   1.0,
+   1.0,
+   1.011
+  ],
+  "color_gain_highlights": [
+   1.006,
+   0.98,
+   1.061,
+   1.0
+  ],
+  "color_gain_shadows": [
+   1.023,
+   1.006,
+   1.003,
+   1.0
+  ],
+  "color_saturation": [
+   1.035,
+   0.971,
+   1.001,
+   0.949
+  ],
+  "color_gamma_shadows": [
+   1.017,
+   1.005,
+   0.995,
+   1.023
+  ],
+  "color_saturation_highlights": [
+   1.0,
+   0.986,
+   1.0,
+   0.88
+  ],
+  "depth_of_field_fstop": 6.3,
+  "camera_shutter_speed": 465.5407407407407
+ }
+}

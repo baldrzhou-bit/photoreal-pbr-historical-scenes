@@ -1,0 +1,38 @@
+// Display-referred SDR luminance. No history or image-space displacement.
+// Current frame only. Reduce contrast-filter gain at depth and normal discontinuities.
+float3 rgb = max(float3(0.0,0.0,0.0), SceneIn.rgb);
+float3 Ycoeff=float3(.2126,.7152,.0722);
+float Y = dot(rgb,Ycoeff);
+float d = max(DepthIn.r,1.0);
+float nearWeight = 1.-smoothstep(1800.,4200.,d);
+float face = dot(ddx(NormalIn.xyz),ddx(NormalIn.xyz))+dot(ddy(NormalIn.xyz),ddy(NormalIn.xyz));
+float edgeGuard = rcp(1.+.72*min(4.,face)+10.*min(.35,fwidth(d)/d));
+float roughGate = smoothstep(.10,.37,RoughIn.r)*(1.-.53*smoothstep(.74,.94,RoughIn.r));
+float2 uv = GetDefaultSceneTextureUV(Parameters,PPI_PostProcessInput0);
+float2 dx = GetSceneTextureBufferSize(PPI_PostProcessInput0).zw;
+float4 bounds=GetSceneTextureUVMinMax(PPI_PostProcessInput0);
+float s1=0.,s2=0.,w1=.28,w2=.42;
+[unroll]for(int j=0;j<4;j++){
+ float2 axis = (j==0 ? float2(1,0) : j==1 ? float2(-1,0) : j==2 ? float2(0,1) : float2(0,-1));
+ float2 o=dx*axis;
+ float a=dot(SceneTextureLookup(clamp(uv+o,bounds.xy,bounds.zw),PPI_PostProcessInput0,false).rgb,Ycoeff)-Y;
+ float b=dot(SceneTextureLookup(clamp(uv+3.0*o,bounds.xy,bounds.zw),PPI_PostProcessInput0,false).rgb,Ycoeff)-Y;
+ float wa=rcp(1.+a*a*86.);
+ float wb=rcp(1.+b*b*139.);
+ s1+=a*wa; w1+=wa;
+ s2+=b*wb; w2+=wb;
+}
+// Tight highlights on metal, chain links, silhouette edges and out-of-focus landscape
+// keep their original antialiasing. Limit any contrast delta to 2.7 display codes.
+float k=nearWeight*edgeGuard*roughGate*smoothstep(.035,.16,Y)*(1.-smoothstep(.67,.92,Y));
+float detail=clamp(-.115*s1/w1-.225*s2/w2,-.0105,.0105)*k*Gain;
+float3 pixel=rgb*(1.+detail/max(Y,.08));
+// Reduce the strongest yellow cast on lit paint, retaining warm sky and the darkest shadows.
+float warm=saturate((rgb.r-rgb.b)*3.)*smoothstep(.27,.74,Y)*nearWeight;
+// Retain warm key light while neutralizing ochre on exposed high-value surfaces.
+float3 adjusted=lerp(pixel,Y.xxx,.123*warm*Chroma);
+float middle=smoothstep(.14,.39,Y)*(1.-smoothstep(.45,.71,Y));
+adjusted*=1.-.034*nearWeight*middle*Chroma;
+float mineral=nearWeight*smoothstep(.36,.66,Y)*saturate((pixel.r-pixel.b)*2.5);
+adjusted+=float3(.0,-.005,.012)*mineral*Chroma;
+return max(float3(0,0,0),adjusted);

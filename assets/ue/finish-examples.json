@@ -1,0 +1,278 @@
+{
+  "saved": {
+    "map": "/Game/Range/LeopardField_Trimmed",
+    "settings": {
+      "white_temp": 6480.0,
+      "auto_exposure_bias": 1.252,
+      "bloom_intensity": 0.19,
+      "vignette_intensity": 0.185,
+      "lumen_scene_detail": 4.0,
+      "lumen_final_gather_quality": 3.0,
+      "lumen_reflection_quality": 3.5,
+      "lumen_scene_lighting_quality": 3.25,
+      "lumen_diffuse_color_boost": 1.025,
+      "indirect_lighting_intensity": 1.53,
+      "local_exposure_highlight_contrast_scale": 0.839,
+      "local_exposure_shadow_contrast_scale": 0.676,
+      "local_exposure_detail_strength": 1.088,
+      "color_contrast": [
+        1.0,
+        1.0,
+        1.0,
+        1.011
+      ],
+      "color_gain_highlights": [
+        1.006,
+        0.98,
+        1.061,
+        1.0
+      ],
+      "color_gain_shadows": [
+        1.023,
+        1.006,
+        1.003,
+        1.0
+      ],
+      "color_saturation": [
+        1.035,
+        0.971,
+        1.001,
+        0.949
+      ],
+      "color_gamma_shadows": [
+        1.017,
+        1.005,
+        0.995,
+        1.023
+      ],
+      "color_saturation_highlights": [
+        1.0,
+        0.986,
+        1.0,
+        0.88
+      ],
+      "depth_of_field_fstop": 6.3,
+      "camera_shutter_speed": 465.5407407407407
+    },
+    "lighting": {
+      "sun": 85200.0,
+      "angle": 1.21,
+      "sky": 4.93,
+      "skyLive": true
+    },
+    "post": [
+      [
+        "PPI42_Contact",
+        1.0
+      ]
+    ],
+    "materials": {
+      "Wedge01": {
+        "master": "M3_Baked",
+        "params": {
+          "Roughness scale": 1.029,
+          "Relief gain": 1.11,
+          "Roughness lift": 0.011,
+          "Grain gain": 0.855,
+          "Recess Weight": 0.108,
+          "Edge Influence": 0.143,
+          "Edge Metal": 0.044,
+          "F0": 0.474,
+          "Paint film": 1.55,
+          "Film roughness": 0.087,
+          "Pass width": 0.165,
+          "Fine roughness": 0.095,
+          "Machining": 0.016,
+          "Polished rim": 0.109,
+          "Pigment variation": 1.0
+        },
+        "bindings": {
+          "Albedo": "T3_Wedge01_BC",
+          "Surface Relief": "T3_Wedge01_N",
+          "AO Roughness Metal": "T3_Wedge01_ORM",
+          "Microstructure": "T3_Powder_Detail",
+          "Wear and deposits": "F42_Wedge01"
+        }
+      },
+      "Engine01": {
+        "master": "M3_Baked",
+        "params": {
+          "Roughness scale": 1.004,
+          "Relief gain": 1.09,
+          "Roughness lift": 0.004,
+          "Grain gain": 0.814,
+          "Recess Weight": 0.108,
+          "Edge Influence": 0.143,
+          "Edge Metal": 0.044,
+          "F0": 0.474,
+          "Paint film": 1.86,
+          "Film roughness": 0.062,
+          "Pass width": 0.137,
+          "Fine roughness": 0.097,
+          "Machining": 0.032,
+          "Polished rim": 0.118,
+          "Pigment variation": 1.0
+        },
+        "bindings": {
+          "Albedo": "T3_Engine01_BC",
+          "Surface Relief": "T3_Engine01_N",
+          "AO Roughness Metal": "T3_Engine01_ORM",
+          "Microstructure": "T3_Powder_Detail",
+          "Wear and deposits": "F42_Engine01"
+        }
+      },
+      "Drive01": {
+        "master": "M3_Baked",
+        "params": {
+          "Roughness scale": 1.019,
+          "Relief gain": 1.13,
+          "Roughness lift": 0.007,
+          "Grain gain": 0.873,
+          "Recess Weight": 0.108,
+          "Edge Influence": 0.088,
+          "Edge Metal": 0.044,
+          "F0": 0.425,
+          "Paint film": 1.3,
+          "Film roughness": 0.108,
+          "Pass width": 0.142,
+          "Fine roughness": 0.087,
+          "Machining": 0.04,
+          "Polished rim": 0.109,
+          "Pigment variation": 1.0
+        },
+        "bindings": {
+          "Albedo": "T3_Drive01_BC",
+          "Surface Relief": "T3_Drive01_N",
+          "AO Roughness Metal": "T3_Drive01_ORM",
+          "Microstructure": "T3_Powder_Detail",
+          "Wear and deposits": "F42_Drive01"
+        }
+      },
+      "Wire": {
+        "master": "M3_Hardware",
+        "params": {
+          "Roughness scale": 1.007,
+          "Relief gain": 0.74,
+          "Roughness lift": 0.017,
+          "Grain gain": 0.61,
+          "Recess Weight": 0.44,
+          "Edge Influence": 0.184,
+          "Edge Metal": 0.176,
+          "F0": 0.5,
+          "Pass width": 0.078,
+          "Fine roughness": 0.068,
+          "Machining": 0.049,
+          "Polished rim": 0.045,
+          "Pigment variation": 0.59
+        },
+        "bindings": {
+          "Albedo": "T3_Wire_BC",
+          "Surface Relief": "T3_Wire_N",
+          "AO Roughness Metal": "T3_Wire_ORM",
+          "Microstructure": "T3_Finish_Detail",
+          "Wear and deposits": "F42_Wire"
+        }
+      },
+      "Tread": {
+        "master": "M3_Hardware",
+        "params": {
+          "Roughness scale": 1.04,
+          "Relief gain": 1.07,
+          "Roughness lift": 0.018,
+          "Grain gain": 0.93,
+          "Recess Weight": 0.44,
+          "Edge Influence": 0.184,
+          "Edge Metal": 0.044,
+          "F0": 0.351,
+          "Pass width": 0.1,
+          "Fine roughness": 0.097,
+          "Machining": 0.006,
+          "Polished rim": 0.017,
+          "Pigment variation": 0.59
+        },
+        "bindings": {
+          "Albedo": "T3_Tread_BC",
+          "Surface Relief": "T3_Tread_N",
+          "AO Roughness Metal": "T3_Tread_ORM",
+          "Microstructure": "T3_Powder_Detail",
+          "Wear and deposits": "F42_Tread"
+        }
+      },
+      "Clay": {
+        "master": "M3_Hardware",
+        "params": {
+          "Roughness scale": 1.04,
+          "Relief gain": 1.07,
+          "Roughness lift": 0.018,
+          "Grain gain": 0.93,
+          "Recess Weight": 0.44,
+          "Edge Influence": 0.184,
+          "Edge Metal": 0.044,
+          "F0": 0.351,
+          "Pass width": 0.1,
+          "Fine roughness": 0.097,
+          "Machining": 0.006,
+          "Polished rim": 0.017,
+          "Pigment variation": 1.0
+        },
+        "bindings": {
+          "Albedo": "T3_Clay_BC",
+          "Surface Relief": "T3_Clay_N",
+          "AO Roughness Metal": "T3_Clay_ORM",
+          "Microstructure": "T3_Reinforced_Detail",
+          "Wear and deposits": "F42_Clay"
+        }
+      },
+      "Gunmetal": {
+        "master": "M3_Hardware",
+        "params": {
+          "Roughness scale": 0.98,
+          "Relief gain": 1.085,
+          "Roughness lift": 0.008,
+          "Grain gain": 0.68,
+          "Recess Weight": 0.44,
+          "Edge Influence": 0.184,
+          "Edge Metal": 0.176,
+          "F0": 0.5,
+          "Pass width": 0.093,
+          "Fine roughness": 0.069,
+          "Machining": 0.053,
+          "Polished rim": 0.087,
+          "Pigment variation": 1.0
+        },
+        "bindings": {
+          "Albedo": "T3_Gunmetal_BC",
+          "Surface Relief": "T3_Gunmetal_N",
+          "AO Roughness Metal": "T3_Gunmetal_ORM",
+          "Microstructure": "T3_Finish_Detail",
+          "Wear and deposits": "F42_Gunmetal"
+        }
+      }
+    },
+    "counts": {
+      "groups": 153,
+      "nanite": 147,
+      "materials": 95,
+      "masked": 78,
+      "coated": 52,
+      "fields": 79
+    }
+  },
+  "runtime": {
+    "GI": 3.25,
+    "detail": 4.0,
+    "gather": 3.0,
+    "reflection": 3.5,
+    "WB": 6480.0,
+    "shoulder": 0.839,
+    "contrast": 1.011,
+    "saturation": 0.949,
+    "blendables": 1,
+    "r.ClearCoatNormal": 1,
+    "r.Lumen.DiffuseIndirect.Allow": 1,
+    "r.Lumen.Reflections.Allow": 1,
+    "r.Nanite": 1,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.ScreenPercentage": 100
+  }
+}
