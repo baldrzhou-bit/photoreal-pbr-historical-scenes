@@ -1,18 +1,14 @@
 """Standard library utilities for a historical scene. Requires Python 3.9+."""
 import argparse
 import csv
-import hashlib
 import json
 import math
 from pathlib import Path
 import sys
 
-def digest(p):
-    h = hashlib.sha256()
-    with p.open('rb') as f:
-        for block in iter(lambda: f.read(1024 * 1024), b''):
-            h.update(block)
-    return h.hexdigest()
+import interfaces
+from lookdev_check import load
+from interfaces import digest
 
 BASE_CHECKS = ("依据与尺度", "造型", "装配", "UV与表面", "合入", "重开")
 ENGINE_CHECKS = ("引擎", "移动")
@@ -24,7 +20,8 @@ def init(args):
     root.mkdir(parents=True, exist_ok=True)
     tabs = {
         'Evidence.csv': 'id,对象,年代,视角,来源或文件,可确认,无法确认,置信度,复用条件,决策',
-        'Modules.csv': 'id,区域,父级,参考编号,母网格,实例,接口和枢轴,最近视距,三角面,材质槽,状态,路径,子件清单,目标等级,预计像素,工法与风险,工时估计,验收机位,依赖',
+        'Modules.csv': 'id,区域,父级,参考编号,母网格,实例,接口和枢轴,最近视距,三角面,材质槽,状态,路径,子件清单,目标等级,预计像素,工法与风险,工时估计,验收机位,依赖,关键接口',
+        'Interfaces.csv': ','.join(interfaces.FIELDS),
         'Cameras.csv': 'id,场景,世界变换,视场角,宽高,曝光,光照,白平衡,观察距离,设备与画质,对比文件',
         'Materials.csv': 'id,模块,基材,覆盖层,UV层,目标像素每米,实测像素每米,分辨率,BaseColor,Normal,ORM,其他源图,通道约定与色彩空间,实际驻留,复核结果,工艺与物理尺度,遮蔽分工,母材质与实例,覆盖关系,重导依赖',
         'Lookdev.csv': ','.join(('id','版本','机位','观察目标',*LOOK_CHECKS,'实机读回','结论','说明')),
@@ -184,6 +181,18 @@ def gate(args):
         extra = lookdev(root, version, selected, modules, args.engine)
         result["lookdev"] = extra
         result["ok"] = result["ok"] and extra["ok"]
+    result["records_ok"] = result["ok"]
+    result["scope_note"] = "核对已登记证据，不自动判断美术质量或用户认可"
+    planned = any(modules[k].get("关键接口", "") not in ("", "-") for k in selected)
+    ledger = root / "Interfaces.csv"
+    if not planned and ledger.is_file():
+        planned = any(r["版本"] == version and (r["模块"] in selected or not args.sample)
+                      for r in read_table(ledger, interfaces.FIELDS))
+    if args.interfaces or planned:
+        checks = interfaces.review(root, version, selected, modules, read_table)
+        result["interfaces"] = checks
+        result["records_ok"] &= checks["records_ok"]
+        result["ok"] &= checks["ok"]
     return result
 
 
@@ -213,6 +222,63 @@ def perf(args):
     return dict(samples=n, warmup=args.warmup, seconds=total/1000, average_fps=1000*n/total,
                 p95_ms=values[math.ceil(.95*n)-1],p99_ms=values[math.ceil(.99*n)-1],
                 worst_ms=values[-1],budget_ms=budget,over=over,over_percent=100*over/n)
+
+def recheck(args):
+    """Propagate file changes through a small, explicitly declared dependency graph."""
+    root = args.root.resolve(strict=True)
+    baseline = load(args.index)
+    jobs = load(args.jobs)
+    budget = args.budget_mib
+    if budget is not None and (not math.isfinite(budget) or budget <= 0):
+        raise ValueError("作业可用内存须为有限正数")
+    pending, results, hashes = set(), {}, {}
+    for key, job in jobs.items():
+        if not key.strip() or not isinstance(job, dict) or job.keys() - {"inputs", "outputs", "needs", "peak_mib"}:
+            raise ValueError(f"无效作业 {key}")
+        for field in ("inputs", "outputs", "needs"):
+            seq = job.get(field, [])
+            if not isinstance(seq, list) or not all(interfaces.name(x) for x in seq):
+                raise ValueError(f"{key} 的 {field} 须为非空字符串列表")
+        if not job.get("inputs") and not job.get("needs"):
+            raise ValueError(f"{key} 缺少输入或上游")
+        peak = job.get("peak_mib")
+        if peak is not None and (not interfaces.number(peak) or peak <= 0):
+            raise ValueError(f"{key} 的实测峰值无效")
+
+    def visit(key):
+        if key in results:
+            return results[key]["recheck"]
+        if key in pending or key not in jobs:
+            raise ValueError(f"循环或未知依赖 {key}")
+        pending.add(key)
+        job = jobs[key]
+        upstream = [n for n in job.get("needs", []) if visit(n)]
+        changed, missing = [], []
+        for path in job.get("inputs", []) + job.get("outputs", []):
+            file = root / path
+            if Path(path).is_absolute() or not file.resolve().is_relative_to(root):
+                raise ValueError(f"文件越界 {path}")
+            if not file.is_file() or file.is_symlink():
+                missing.append(path)
+            else:
+                if path not in hashes:
+                    hashes[path] = digest(file)
+                if hashes[path] != baseline.get(path):
+                    changed.append(path)
+        needed = bool(changed or missing or upstream)
+        peak = job.get("peak_mib")
+        state = "未比较"
+        if budget is not None:
+            state = "先测峰值" if peak is None else ("拆批复测" if peak > budget else "预算内")
+        results[key] = dict(recheck=needed, changed=changed, missing=missing, upstream=upstream,
+                            peak_mib=peak, budget=state)
+        pending.remove(key)
+        return needed
+
+    for key in jobs:
+        visit(key)
+    return dict(jobs=results, recheck=[k for k, v in results.items() if v["recheck"]])
+
 
 def files(args):
     root = args.root.expanduser().resolve(strict=True)
@@ -256,6 +322,7 @@ def main():
     a.add_argument('--sample',nargs='+',metavar='ID')
     a.add_argument('--engine',action='store_true')
     a.add_argument('--lookdev',action='store_true',help='另按计划机位核对材质、灯光与后处理证据')
+    a.add_argument('--interfaces',action='store_true',help='要求关键接口、装配实测与视觉记录')
     a.set_defaults(func=gate)
     a=modes.add_parser('perf',help='对一列逐帧毫秒统计，百分位使用最近秩')
     a.add_argument('csv',type=Path)
@@ -263,6 +330,12 @@ def main():
     a.add_argument('--target',type=float,required=True)
     a.add_argument('--warmup',type=int,default=0)
     a.set_defaults(func=perf)
+    a=modes.add_parser('recheck',help='按输入摘要与依赖列出复测建议，只读，不启动作业')
+    a.add_argument('root',type=Path)
+    a.add_argument('jobs',type=Path)
+    a.add_argument('index',type=Path, help='上次验收时保存的 manifest')
+    a.add_argument('--budget-mib',type=float,help='为单个作业预留的净峰值预算')
+    a.set_defaults(func=recheck)
     for cmd in ['manifest','verify']:
         a=modes.add_parser(cmd,help='创建或核验目录外的 SHA-256 清单')
         a.add_argument('root',type=Path)
@@ -271,7 +344,7 @@ def main():
     args=cli.parse_args()
     try:
         result=args.func(args)
-    except (OSError,ValueError,csv.Error) as exc:
+    except (OSError,ValueError,RuntimeError,OverflowError,csv.Error) as exc:
         cli.error(str(exc))
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return 0 if result.get('ok',True) else 1

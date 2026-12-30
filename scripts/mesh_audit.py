@@ -15,7 +15,30 @@ def array(collection, field, width, dtype=np.float32):
     return values.reshape(-1, width)
 
 
-def check_mesh(mesh, transform, pair_trees, name):
+def shape_stats(xyz, area):
+    # Altitude / longest edge. Report indices so the artist can inspect the
+    # candidates, not an absolute failure threshold for intentional bevels.
+    e2 = np.zeros(len(area))
+    for i in range(3):
+        v = xyz[:, i] - xyz[:, (i + 1) % 3]
+        np.maximum(e2, np.einsum("ij,ij->i", v, v), out=e2)
+    ratio = np.divide(area*2, e2, out=np.zeros_like(area), where=e2 > 0)
+    return dict(min_ratio=float(ratio.min()), p01_ratio=float(np.percentile(ratio, 1)),
+                lowest_triangles=np.argsort(ratio, kind="stable")[:12].tolist())
+
+
+def split_vertices(indices, coords):
+    # Count each geometric vertex at most once, even at many-way seams.
+    vertices = indices.ravel()
+    order = vertices.argsort(kind="stable")
+    sorted_ids = vertices[order]
+    points = coords.reshape(-1, 2)[order]
+    changed = (sorted_ids[1:] == sorted_ids[:-1]) & np.any(points[1:] != points[:-1], axis=1)
+    candidates = np.unique(sorted_ids[1:][changed])
+    return dict(count=len(candidates), examples=candidates[:12].tolist())
+
+
+def check_mesh(mesh, transform, pair_trees, name, surface_stats=False):
     mesh.calc_loop_triangles()
     triangles = mesh.loop_triangles
     report = {"vertices": len(mesh.vertices), "triangles": len(triangles),
@@ -45,7 +68,9 @@ def check_mesh(mesh, transform, pair_trees, name):
     report["zero_area_triangles"] = int((area == 0).sum())
     report["min_area_world_units2"] = float(area.min())
     report["mirrored_transform"] = bool(np.linalg.det(transform[:3, :3]) < 0)
-    del xyz, idx
+    if surface_stats:
+        report["altitude_to_longest_edge"] = shape_stats(xyz, area)
+    del xyz
     loops = array(triangles, "loops", 3, np.int32)
     for layer in mesh.uv_layers:
         uv = (array(layer.uv, "vector", 2) if hasattr(layer, "uv")
@@ -56,6 +81,8 @@ def check_mesh(mesh, transform, pair_trees, name):
         report["uv"][layer.name] = dict(zero_area=int((det == 0).sum()),
                                         nonfinite=int((~np.isfinite(det)).sum()),
                                         negative_orientation=int((det < 0).sum()))
+        if surface_stats:
+            report["uv"][layer.name]["split_vertices"] = split_vertices(idx, uv)
         del uv, a, b, det
     if mesh.uv_layers.active:
         layer_name = mesh.uv_layers.active.name
@@ -94,6 +121,8 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--collection")
+    cli.add_argument("--object", dest="names", action="append", help="Exact object name, repeatable")
+    cli.add_argument("--surface-stats", action="store_true", help="Thin triangles and UV split candidates")
     cli.add_argument("--pairs", action="store_true")
     cli.add_argument("--pair", nargs=2, metavar=("A", "B"), help="BVH surface test on two object names")
     args = cli.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -106,7 +135,10 @@ def main():
     if args.pair and len(pair_trees) != 2:
         raise ValueError("Choose two different mesh objects")
     items, skipped = [], []
+    picks = set(args.names or [])
     for obj in objects:
+        if picks and obj.name not in picks:
+            continue
         if obj.type != "MESH" or not obj.visible_get():
             skipped.append({"name": obj.name, "type": obj.type, "reason": "not mesh or not visible"})
             continue
@@ -114,10 +146,12 @@ def main():
         transform = np.array(evaluated.matrix_world, dtype=np.float64)
         mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=deps)
         try:
-            data = check_mesh(mesh, transform, pair_trees, obj.name)
+            data = check_mesh(mesh, transform, pair_trees, obj.name, args.surface_stats)
             items.append(dict(name=obj.name, transform=transform.tolist(), **data))
         finally:
             evaluated.to_mesh_clear()
+    if picks - {entry["name"] for entry in items}:
+        raise ValueError("One or more selected objects were missing or hidden")
     if not items:
         raise ValueError("No directly visible mesh objects in scope")
     result = dict(file=bpy.data.filepath, blender=bpy.app.version_string, scene=scene.name,
