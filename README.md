@@ -2,9 +2,9 @@
 
 **QQ:1093831691**　|　**交流群:1142083717**
 
-**当前版本 V4.2** · Blender 精细建模与 Unreal Engine 原生实时渲染
+**当前版本 V4.3** · Blender 精细建模与 Unreal Engine 原生实时渲染
 
-这套 Codex Skill 适合复原历史建筑、街区、舰船、车辆和工业设施。先按史料和实际尺度完成一段可近看的样件，在本地 UE 里检查接缝、材质与光照，再把验证过的做法用到全场。
+这套 Codex Skill 适合复原历史建筑、街区、舰船、车辆、航空器和工业设施。先按史料和实际尺度完成一段可近看的样件，在本地 UE 里检查接缝、材质与光照，再把验证过的做法用到全场。
 
 ![豹 2A7A1 在黄昏训练场的 UE 原生实机全景](references/examples/dusk.png)
 
@@ -13,6 +13,12 @@
 [查看近景与本地 UE 调校步骤](references/15-leopard.md) · [装甲漆面](references/examples/plate.png) · [钢索绞股](references/examples/cable.png) · [主动轮与泥痕](references/examples/hub.png)
 
 仓库包含制作指南、检查脚本、实机参考图和 UE 参数示例。请准备自己的参考资料、工程和插件。安装 Skill 后，先在目标关卡完成一个样段，按实际材质、光照和设备调整参数。
+
+### V4.3 的关键变化
+
+近观模型增加[按零件对验证装配](references/21-interfaces.md)。可直接从已保存的 Blender 母版生成带交叠标色的剖面，核对间隙和支承关系。检查表能识别变更过的母版和剖面。以[观察头与短舱的返修](references/25-case.md)为例，了解为什么仅核对分件清单会漏掉穿模。
+
+保留原有命令。旧项目可先挑一组接头试用。新建接口记录请从 [scene.py 的台账说明](references/10-quality.md)开始。
 
 ## 接入说明
 
@@ -82,12 +88,17 @@ codex mcp list
 |---|---|
 | 选年代、核对尺度、规划样段 | [史料与范围](references/01-evidence.md) · [质量与验收](references/10-quality.md) |
 | 机械分件、绞索、接头和批量生成 | [硬表面](references/11-mechanical.md) · [生成顺序](references/16-generation.md) |
+| 剖切、自交、装配间隙、曲面展开 | [接口检查](references/21-interfaces.md) · [复杂曲面](references/22-curves.md) |
+| 判断材质表现、量化局部 AO | [外观验收](references/23-surface-review.md) · [局部对照](references/24-ao-measure.md) |
+| 峰值试跑与修改后复测 | [资源和依赖](references/07-team.md) |
 | 漆面、磨损、金属反射与 AO | [分层材质](references/17-layers.md) · [遮蔽分工](references/18-occlusion.md) |
 | 实机灯光、相机覆盖和画面闪动 | [光照复核](references/14-lookdev.md) · [场景后处理](references/19-postprocess.md) · [移动稳定性](references/06-stability.md) |
 | 查看实机场景案例 | [衣阿华号](references/09-iowa.md) · [豹 2 A7A1](references/15-leopard.md) |
 | 检查实际读回与交付范围 | [验收证据](references/20-proof.md) · [归档与清理](references/08-release.md) |
 
-完整索引见 [SKILL.md](SKILL.md)。脚本按需运行。`scene.py`、`transfer_check.py` 与 `lookdev_check.py` 使用 Python 3.9+ 标准库。`mesh_audit.py` 在 Blender 后台运行。`texture_audit.py` 需要 Pillow，`surface_fields.py` 需要 NumPy 和 OpenCV。案例中的参数仅用于对照，请根据自己的观察距离、场景尺度和设备重新校准。
+完整索引见 [SKILL.md](SKILL.md)。脚本按需运行。`scene.py`、`transfer_check.py` 与 `lookdev_check.py` 使用 Python 3.9+ 标准库。`mesh_audit.py` 在 Blender 后台运行。`texture_audit.py` 需要 Pillow，`surface_fields.py` 需要 NumPy 和 OpenCV。局部 AO 比对需要 NumPy 和 Pillow。实体求交在独立 Python 环境中使用 NumPy 和 manifold3d，网格读取使用 Blender 自带的 Python。可用 `python3 scripts/test_v43.py` 运行离线回归，配置 `BLENDER_PATH` 和上述依赖后可覆盖临时母版、实体求交和验收。缺少可选依赖的用例会明确列为跳过。
+
+案例中的参数仅用于对照，请根据自己的观察距离、场景尺度和设备重新校准。
 
 ## 使用与分享声明
 
