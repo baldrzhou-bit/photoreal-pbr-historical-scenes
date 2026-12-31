@@ -1,0 +1,78 @@
+// UE 5.9 desktop deferred, SDR display codes, Scene Color After Tonemapping.
+// Example for split lighting. All scalar inputs default to 0. See references/19-postprocess.md.
+// PolyForm Noncommercial 1.0.0, see LICENSES/PolyForm-Noncommercial-1.0.0.txt.
+// Required Notice: Copyright (c) 2026 baldrzhou-bit (https://github.com/baldrzhou-bit/photoreal-pbr-historical-scenes)
+float3 src=SceneIn.rgb;
+float3 Yw=float3(.2126,.7152,.0722);
+float Y=dot(Yw,src);
+float depth=max(DepthIn.r,1.);
+float3 N=NormalIn.xyz;
+float rough=saturate(RoughIn.r);
+float metal=saturate(MetalIn.r);
+float3 toEye=Parameters.CameraVector.xyz;
+float valid=smoothstep(.6,.95,dot(N,N))*(1.-smoothstep(1.e6,1.e7,depth));
+float facing=saturate(abs(dot(N,toEye)));
+float slope=fwidth(depth)/depth;
+float faceBreak=dot(ddx(N),ddx(N))+dot(ddy(N),ddy(N));
+float edge=rcp(1.+16.*min(slope,.5)+1.7*min(faceBreak,4.));
+
+// No neighbouring colour, hue or reflection classification. Make all grade
+// decisions from the centre BEFORE any local detail. Enable SunProtect only
+// where the first atmosphere light is the intended warm key.
+float amber=src.r-src.b;
+float spread=max(src.r,max(src.g,src.b))-min(src.r,min(src.g,src.b));
+float warm=smoothstep(.025,.135,amber);
+float neutral=1.-smoothstep(.021,.12,spread);
+float bright=smoothstep(.35,.85,Y);
+float paint=1.-metal;
+float shaded=smoothstep(.032,.15,Y)*(1.-smoothstep(.31,.59,Y));
+float3 sun=View.AtmosphereLightDirection[0].xyz;
+float key=smoothstep(.50,.96,dot(sun,toEye))*smoothstep(.02,.46,dot(N,sun));
+float protect=1.-.95*saturate(SunProtect)*key*warm;
+float nearBlack=smoothstep(.0,.055,Y);
+float nearWhite=1.-smoothstep(.89,1.,Y);
+float mid=nearBlack*nearWhite;
+
+// Signed, bounded tone and near-neutral balance in display code units.
+// Soft toe and shoulder are an example, not a measured camera response.
+float tone=clamp(Curve,-1.,1.)*mid*(2.85-9.5*smoothstep(.105,.71,Y));
+float tint=clamp(NeutralTrim,-1.,1.)*neutral*mid*(-1.4+7.7*smoothstep(.23,.83,Y));
+float glint=bright*max(metal,.46*(1.-smoothstep(.32,.78,rough)));
+float steel=saturate(Cool)*mid*glint*(3.5+4.*neutral+2.*(1.-facing));
+float3 blue=float3(-.45,.045,.55);
+blue-=dot(blue,Yw);
+float chroma=saturate(Restrain)*nearBlack*protect*
+             (.105+.145*smoothstep(.03,.18,spread)+.11*shaded*paint+.075*bright);
+
+// Two small crosses, luminance only. Transform all point reads through the
+// correct view rectangle. Gate EACH tap, not just the gradient at the centre.
+float2 vp=GetViewportUV(Parameters);
+float2 pixel=GetSceneTextureViewSize(PPI_PostProcessInput0).zw;
+float2 sum=0.,mass=float2(.28,.42),support=0.;
+[unroll]for(int tap=0;tap<8;tap++){
+    int k=tap&3;
+    float2 axis=k==0?float2(1,0):k==1?float2(-1,0):k==2?float2(0,1):float2(0,-1);
+    float radius=tap<4?1.:3.;
+    float2 p=vp+radius*pixel*axis;
+    float2 uv=ClampSceneTextureUV(ViewportUVToSceneTextureUV(p,PPI_PostProcessInput0),PPI_PostProcessInput0);
+    float2 dz=ClampSceneTextureUV(ViewportUVToSceneTextureUV(p,PPI_SceneDepth),PPI_SceneDepth);
+    float2 wn=ClampSceneTextureUV(ViewportUVToSceneTextureUV(p,PPI_WorldNormal),PPI_WorldNormal);
+    float z=SceneTextureLookup(dz,PPI_SceneDepth,false).r;
+    float3 n=SceneTextureLookup(wn,PPI_WorldNormal,false).xyz;
+    float diff=dot(SceneTextureLookup(uv,PPI_PostProcessInput0,false).rgb,Yw)-Y;
+    float keep=(1.-smoothstep(.003*radius,.0075*radius,abs(z-depth)/depth))
+              *smoothstep(.78,.965,dot(n,N))*(1.-smoothstep(.078,.235,abs(diff)));
+    float2 lane=tap<4?float2(1,0):float2(0,1);
+    float2 w=lane*keep/(1.+diff*diff*float2(86.,139.));
+    sum+=w*diff;
+    mass+=w;
+    support+=lane*keep;
+}
+float2 band=sum/mass*smoothstep(.65,3.55,support);
+float fine=clamp(dot(band,float2(-.115,-.245)),-.0105,.0105);
+float pivot=clamp((Y-.22)*.132,-.014,.020)*shaded*paint;
+float local=saturate(LocalGain)*edge*smoothstep(.12,.38,rough)*
+            (fine*mid+pivot*(1.-warm)*.85);
+float3 delta=(tone/255.+local).xxx - (src-Y.xxx)*chroma
+            +blue*((tint+steel)*protect/255.);
+return src+saturate(Strength)*valid*(saturate(src+delta)-src);

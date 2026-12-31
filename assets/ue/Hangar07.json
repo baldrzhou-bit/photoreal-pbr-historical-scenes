@@ -1,0 +1,28 @@
+{
+  "runtime": {
+    "manual": 1,
+    "physical": 1,
+    "white_k": 5450,
+    "indirect": 1.324,
+    "contrast": 1.041,
+    "saturation": 1.010,
+    "local_highlight": 0.743,
+    "local_shadow": 0.795,
+    "local_detail": 1.124,
+    "gain_s_r": 0.982,
+    "gain_s_g": 0.998,
+    "gain_s_b": 1.012,
+    "r.Tonemapper.Sharpen": 0.18,
+    "passes": 1,
+    "materials": "M_FlightlineResponse",
+    "response_gain": 0.942,
+    "response_chroma": 1.225,
+    "response_lift": 0.304,
+    "native_match": 1.000,
+    "tone_curve": 1.000,
+    "chroma_rolloff": 1.000,
+    "steel_balance": 1.000,
+    "surface_separation": 1.000,
+    "illuminant_trim": 1.000
+  }
+}

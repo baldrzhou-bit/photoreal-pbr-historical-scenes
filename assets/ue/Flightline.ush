@@ -1,0 +1,195 @@
+// H07 R3.1 / SDR desktop deferred. Only luminance uses neighbours.
+// Work in viewport coordinates. The post process input and GBuffer can
+// cover different rectangles in editor, split-view and offscreen renders.
+float3 rgb=max(0.,SceneIn.rgb);
+float3 Ycoeff=float3(.2126,.7152,.0722);
+float Y=dot(rgb,Ycoeff);
+float d=max(DepthIn.r,1.);
+float3 normalWS=NormalIn.xyz;
+float nearWeight=1.-smoothstep(2120.,3920.,d);
+float face=dot(ddx(normalWS),ddx(normalWS))+dot(ddy(normalWS),ddy(normalWS));
+float edgeGuard=rcp(1.+.72*min(4.,face)+10.*min(.35,fwidth(d)/d));
+float roughGate=smoothstep(.10,.37,RoughIn.r)*(1.-.53*smoothstep(.74,.94,RoughIn.r));
+float2 vp=GetViewportUV(Parameters);
+float2 stepVP=GetSceneTextureViewSize(PPI_PostProcessInput0).zw;
+float2 baseSum=0.,baseMass=float2(.28,.42);
+float2 validSum=0.,validMass=baseMass;
+float2 support=0.;
+[unroll]for(int tap=0;tap<8;tap++){
+ int j=tap&3;
+ float2 dir=j==0?float2(1.,0.):j==1?float2(-1.,0.):j==2?float2(0.,1.):float2(0.,-1.);
+ float radius=tap<4?1.:3.;
+ float2 p=vp+stepVP*dir*radius;
+ float2 at=ClampSceneTextureUV(ViewportUVToSceneTextureUV(p,PPI_PostProcessInput0),PPI_PostProcessInput0);
+ float2 gz=ClampSceneTextureUV(ViewportUVToSceneTextureUV(p,PPI_SceneDepth),PPI_SceneDepth);
+ float z=SceneTextureLookup(gz,PPI_SceneDepth,false).r;
+ float3 n=SceneTextureLookup(gz,PPI_WorldNormal,false).xyz;
+ // Point reads avoid taking a bilinear mix of background and surface.
+ // Reject distant geometry, folds, hard outlines and large luminance steps.
+ float delta=dot(SceneTextureLookup(at,PPI_PostProcessInput0,false).rgb,Ycoeff)-Y;
+ float2 lane=tap<4?float2(1.,0.):float2(0.,1.);
+ float2 weight=lane/(1.+delta*delta*float2(86.,139.));
+ baseSum+=weight*delta;
+ baseMass+=weight;
+ float depthJump=abs(z-d)/max(1.,d);
+ float sameDepth=1.-smoothstep(.003*radius,.0075*radius,depthJump);
+ float sameFace=smoothstep(.78,.965,dot(n,normalWS));
+ float accepted=sameDepth*sameFace*(1.-smoothstep(.078,.235,abs(delta)));
+ validSum+=weight*delta*accepted;
+ validMass+=weight*accepted;
+ support+=lane*accepted;
+}
+float gainMask=nearWeight*edgeGuard*roughGate*smoothstep(.035,.16,Y)*(1.-smoothstep(.67,.92,Y))*Gain;
+float2 coeff=float2(-.115,-.225);
+float2 contrast=validSum/validMass*smoothstep(.65,3.55,support);
+float detail=clamp(dot(coeff,contrast),-.0105,.0105)*gainMask;
+float referenceDetail=clamp(dot(coeff,baseSum/baseMass),-.0105,.0105)*gainMask;
+float warm=saturate((rgb.r-rgb.b)*3.8)*smoothstep(.23,.67,Y)*nearWeight;
+float3 adjusted=lerp(rgb,Y.xxx,.288*warm*Chroma);
+float3 balance=float3(-.006,.003,.014)*warm*Chroma;
+float shadows=smoothstep(.022,.101,Y)*(1.-smoothstep(.125,.38,Y));
+float liftGain=1.+.017*nearWeight*shadows*Lift/max(.08,Y);
+float3 film=max(0.,(adjusted*(1.+detail/max(Y,.08))+balance)*liftGain);
+// V retains the unmodified legacy R2 kernel. It has zero weight at R3.1's default mix.
+float3 reference=max(0.,(adjusted*(1.+referenceDetail/max(Y,.08))+balance)*liftGain);
+
+
+// H07 / Native SDR response. UE scene-color after tone mapping.
+// Zero returns the original grade. Display code units are used below.
+float3 plate=saturate(film)*255.;
+float lum=dot(plate,Ycoeff);
+float3 residual=plate-lum.xxx;
+float high=max(plate.r,max(plate.g,plate.b));
+float low=min(plate.r,min(plate.g,plate.b));
+float rangeRGB=high-low;
+float amber=plate.r-plate.b;
+float neutral=1.-smoothstep(7.,32.,rangeRGB);
+float gold=smoothstep(7.,34.,amber);
+float skyTint=smoothstep(1.5,14.,-amber);
+float vivid=smoothstep(16.,57.,rangeRGB);
+float greenSide=smoothstep(.65,6.,plate.g-plate.r);
+float redPaint=smoothstep(11.,33.,plate.r-plate.g)*(1.-smoothstep(180.,220.,lum));
+float3 ice=float3(-.416,.070,.532);
+ice-=dot(ice,Ycoeff);
+float metallic=saturate(MetalIn.r);
+float satin=1.-smoothstep(.53,.88,RoughIn.r);
+float solid=nearWeight*smoothstep(.08,.28,RoughIn.r);
+float reflective=nearWeight*max(satin*.73,metallic);
+float shade=solid*smoothstep(9.,35.,lum)*(1.-smoothstep(83.,139.,lum));
+float white=smoothstep(89.,212.,lum);
+float glint=reflective*smoothstep(72.,178.,lum);
+float highGold=gold*smoothstep(96.,166.,lum);
+float warmMatte=gold*smoothstep(22.,39.,amber)*(1.-smoothstep(98.,130.,lum));
+
+// Direction and depth, no camera IDs or per-shot settings. Keep the warm
+// sidelight near its source and let skylight carry the backlit highlights.
+float front=dot(-View.ViewForward.xyz,View.AtmosphereLightDirection[0].xyz);
+float frontKey=smoothstep(.60,.984,front);
+float sunlit=frontKey*smoothstep(6.,19.,amber)*(1.-redPaint);
+float flank=1.-smoothstep(.48,.9,front);
+float closeUp=1.-smoothstep(530.,1380.,d);
+float teal=greenSide*(1.-smoothstep(10.,17.,plate.b-plate.g));
+float blueSteel=skyTint*smoothstep(2.,11.,plate.b-plate.g);
+float deepBlue=smoothstep(14.,30.,plate.b-plate.g)*(1.-smoothstep(63.,93.,lum));
+float warmDye=gold*smoothstep(31.,56.,amber)*(1.-smoothstep(162.,218.,lum));
+float warmWhite=smoothstep(85.,165.,lum)*smoothstep(2.,25.,amber)*(1.-redPaint);
+float painted=nearWeight*smoothstep(.26,.42,RoughIn.r)*(1.-metallic);
+
+// All chromatic decisions use only this pixel, its material and the light.
+// Do not infer the environment from other screen positions. The edge
+// response refers to the luma kernel above, limited to a three-pixel cross.
+float immersed=smoothstep(.027,.108,rgb.r-rgb.b);
+float edgeLight=smoothstep(3.,29.,-255.*contrast.y);
+float rim=smoothstep(86.,184.,lum)*edgeLight;
+float lemon=smoothstep(9.,27.,plate.g-plate.b)*(1.-smoothstep(10.,26.,plate.r-plate.g))*smoothstep(119.,170.,lum);
+// Use the true surface/view angle for a soft rolloff of grazing dielectric
+// reflections. Neither the background nor an object name enters the estimate.
+float facing=saturate(abs(dot(normalWS,Parameters.CameraVector.xyz)));
+float keyL=saturate(dot(normalWS,View.AtmosphereLightDirection[0].xyz));
+float grazing=(.075+.38*(1.-smoothstep(.07,.75,facing)))*(1.-.55*keyL)
+              *flank*closeUp*warmWhite*painted*(1.-redPaint)*smoothstep(12.,29.,amber);
+float shadedRim=warmWhite*flank*closeUp*(1.-.89*immersed)*(1.-lemon)*(1.-sunlit);
+float broadSpec=immersed*warmWhite*smoothstep(118.,188.,lum);
+
+// Soft toe and gentle shoulder. Keep a small highlight reserve on the shaft,
+// lamps and optic coatings. Suppress overbright coloured paint under direct sun.
+float lumaShift=2.84-.045*lum-1.12*smoothstep(77.,146.,lum)-2.2*smoothstep(123.,192.,lum)
+                 +4.25*smoothstep(196.,254.,lum);
+lumaShift+=.67*(1.-skyTint)*(1.-smoothstep(25.,75.,lum));
+lumaShift-=redPaint*smoothstep(36.,134.,lum)*14.;
+lumaShift+=.86*shade*(.25+.85*(1.-closeUp));
+lumaShift+=.9*blueSteel*shade;
+lumaShift+=2.5*neutral*(1.-closeUp)*smoothstep(66.,125.,lum)*(1.-smoothstep(155.,210.,lum));
+lumaShift+=2.7*(1.-closeUp)*skyTint*white;
+lumaShift-=1.65*deepBlue;
+lumaShift-=2.24*warmWhite*(1.-immersed)*flank;
+lumaShift-=rim*(3.9*closeUp+2.3*reflective)*(1.-sunlit);
+lumaShift+=broadSpec*(6.+4.*glint)*flank;
+lumaShift-=glint*closeUp*(4.5+10.*metallic+3.8*warmWhite)*(1.-sunlit);
+lumaShift+=.74*shade*(1.-closeUp);
+lumaShift-=glint*closeUp*(3.7*metallic+1.4*skyTint)*(1.-sunlit);
+lumaShift-=shadedRim*(6.+7.5*edgeLight);
+lumaShift-=redPaint*smoothstep(65.,155.,lum)*6.;
+lumaShift-=grazing*(11.+9.*immersed);
+lumaShift+=glint*metallic*warmWhite*3.;
+float tone=lum+Curve*lumaShift;
+
+// Selectively compress strong hue departures, retaining diffuse sunset colour.
+float amount=.18+.053*smoothstep(18.,63.,lum)+.043*white+.04*vivid;
+amount+=.048*skyTint-.050*gold+.063*highGold-.034*warmMatte;
+amount+=.06*nearWeight*skyTint*(1.-smoothstep(0.,.19,lum/255.));
+amount+=.063*reflective*(1.-smoothstep(75.,150.,lum));
+amount+=.064*nearWeight*(1.-closeUp)*(1.-redPaint);
+amount-=.115*shade*closeUp*teal;
+amount-=.061*redPaint;
+amount-=.09*warmDye;
+amount+=.04*shade*flank*(1.-teal);
+amount+=.06*metallic*shade;
+amount-=.044*deepBlue;
+amount+=.042*white*skyTint*(1.-blueSteel);
+amount-=.045*broadSpec;
+amount-=.029*warmWhite*closeUp;
+amount+=.039*rim*highGold;
+amount+=.033*shade*greenSide*(1.-closeUp);
+amount+=.08*flank*warmWhite*closeUp;
+amount-=.068*(1.-reflective)*vivid*gold;
+amount-=.145*lemon*(1.-.89*closeUp);
+amount+=.085*shadedRim;
+amount+=.1*grazing;
+amount*=1.-.95*sunlit;
+float3 colour=residual*(1.-saturate(Restrain*clamp(amount,.0,.57)));
+
+// Cool near-neutral reflections. A very small green cast survives on paint.
+// Suppress warm contamination selectively around specular shoulders.
+float trim=smoothstep(54.,146.,lum)*(2.5+3.25*neutral)+7.30*smoothstep(171.,248.,lum);
+trim*=1.-.86*skyTint;
+trim=trim*(1.-.96*sunlit)*(1.-.50*redPaint);
+trim*=1.-.19*warmDye;
+trim*=1.-.26*broadSpec;
+float3 wb=ice*trim+float3(-.53,.12,.46)*white;
+wb+=float3(.32,-.12,.77)*(1.-smoothstep(8.,29.,lum));
+float3 steel=shade*greenSide*float3(.62,-.44,.85)*(1.-.82*teal*closeUp);
+steel+=ice*glint*(3.7+4.35*highGold+2.64*skyTint+4.25*flank*closeUp*warmWhite)*(1.-sunlit);
+steel+=ice*shade*smoothstep(50.,113.,lum)*1.18;
+steel+=ice*shade*teal*closeUp*.62;
+steel+=ice*flank*warmWhite*painted*closeUp*1.8;
+steel-=ice*(.43+.43*metallic)*glint*(2.0+8.3*broadSpec);
+steel+=ice*rim*warmWhite*flank*6.4;
+steel-=ice*4.8*broadSpec*glint*flank;
+steel+=ice*neutral*white*(1.-closeUp)*1.7;
+steel+=float3(-.4,-.45,.88)*deepBlue;
+steel+=float3(-.66,.19,.04)*greenSide*closeUp*flank;
+steel+=ice*shadedRim*(5.2+4.8*edgeLight);
+steel+=ice*grazing*10.;
+colour+=NeutralTrim*(wb-dot(wb,Ycoeff))+Cool*(steel-dot(steel,Ycoeff));
+
+// Mid-frequency contrast at stable screen size. Limit the influence of hard
+// edges using depth, surface normals, roughness and luminance distance.
+float panel=clamp(-255.*contrast.y,-8.,8.);
+float glossGate=solid*(.56+.44*satin)*smoothstep(12.,47.,lum)*(1.-smoothstep(168.,222.,lum));
+float band=panel*glossGate*(.248+.042*skyTint)*edgeGuard;
+float pivot=clamp((lum-56.)*.145,-4.,5.85)*shade*(.48+.52*skyTint)*(1.-.42*vivid);
+float separation=band+pivot*(1.13-.71*closeUp);
+separation+=glossGate*edgeGuard*clamp((lum-105.)*.096,-1.2,4.)*highGold*(1.-sunlit)*.76;
+float3 response=(tone+LocalGain*separation).xxx+colour;
+return lerp(reference,saturate(response/255.),saturate(Strength));
