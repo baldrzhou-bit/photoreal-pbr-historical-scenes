@@ -2,7 +2,7 @@
 
 **QQ:1093831691**　|　**交流群:1142083717**
 
-**当前版本 V4.3** · Blender 精细建模与 Unreal Engine 原生实时渲染
+**当前版本 V4.4.1** · Blender 精细建模与 Unreal Engine 原生实时渲染
 
 这套 Codex Skill 适合复原历史建筑、街区、舰船、车辆、航空器和工业设施。先按史料和实际尺度完成一段可近看的样件，在本地 UE 里检查接缝、材质与光照，再把验证过的做法用到全场。
 
@@ -13,6 +13,16 @@
 [查看近景与本地 UE 调校步骤](references/15-leopard.md) · [装甲漆面](references/examples/plate.png) · [钢索绞股](references/examples/cable.png) · [主动轮与泥痕](references/examples/hub.png)
 
 仓库包含制作指南、检查脚本、实机参考图和 UE 参数示例。请准备自己的参考资料、工程和插件。安装 Skill 后，先在目标关卡完成一个样段，按实际材质、光照和设备调整参数。
+
+### V4.4.1 · 七号机库定稿
+
+[原生调色指南](references/27-hangar-grade.md)说明怎样在亮窗与暗室同框时控制整体对比度，保留暗部纹理，并分别处理鲜色、暖漆和钢件反光。附[定稿着色器](assets/ue/Flightline.ush)、[实测参数](assets/ue/Hangar07.json)和九个标量的接线表。复用时按目标场景逐项试调。
+
+### V4.4 的关键变化
+
+[阿帕奇机库中](references/25-case.md#机库里的冷反光)，背光漆面的蓝偏减轻，钢件反光却更冷。全图明暗分布收窄，机身局部层次反而更清楚。新增[分区测量与调校](references/26-look-match.md)，解释如何用同一组像素检验这些变化，找出被平均值掩盖的偏色和褪色。
+
+随附[配准静帧比较工具](scripts/look_compare.py)和[可逐项旁路的 UE 示例](references/19-postprocess.md)。后者把明暗、色度、近中性色、冷反光与局部反差分开，限制轮廓附近的跨面采样。保留豹 2 示例和既有命令。可按需试用，不会自动改动工程。
 
 ### V4.3 的关键变化
 
@@ -93,12 +103,14 @@ codex mcp list
 | 峰值试跑与修改后复测 | [资源和依赖](references/07-team.md) |
 | 漆面、磨损、金属反射与 AO | [分层材质](references/17-layers.md) · [遮蔽分工](references/18-occlusion.md) |
 | 实机灯光、相机覆盖和画面闪动 | [光照复核](references/14-lookdev.md) · [场景后处理](references/19-postprocess.md) · [移动稳定性](references/06-stability.md) |
+| 对照参考看冷暖、局部层次和鲜色 | [分区测量与调校](references/26-look-match.md) · [机库案例](references/25-case.md#机库里的冷反光) |
+| 调整整体对比度、暗部细节和饱和度 | [七号机库定稿与接线](references/27-hangar-grade.md) |
 | 查看实机场景案例 | [衣阿华号](references/09-iowa.md) · [豹 2 A7A1](references/15-leopard.md) |
 | 检查实际读回与交付范围 | [验收证据](references/20-proof.md) · [归档与清理](references/08-release.md) |
 
 完整索引见 [SKILL.md](SKILL.md)。脚本按需运行。`scene.py`、`transfer_check.py` 与 `lookdev_check.py` 使用 Python 3.9+ 标准库。`mesh_audit.py` 在 Blender 后台运行。`texture_audit.py` 需要 Pillow，`surface_fields.py` 需要 NumPy 和 OpenCV。局部 AO 比对需要 NumPy 和 Pillow。实体求交在独立 Python 环境中使用 NumPy 和 manifold3d，网格读取使用 Blender 自带的 Python。可用 `python3 scripts/test_v43.py` 运行离线回归，配置 `BLENDER_PATH` 和上述依赖后可覆盖临时母版、实体求交和验收。缺少可选依赖的用例会明确列为跳过。
 
-案例中的参数仅用于对照，请根据自己的观察距离、场景尺度和设备重新校准。
+可选的 `look_compare.py` 需要 NumPy、OpenCV 和 Pillow。运行 `python3 scripts/test_v44.py` 可在临时目录验证区域选择、分区统计和错误输入。案例中的参数仅用于对照，请根据自己的观察距离、场景尺度和设备重新校准。
 
 ## 使用与分享声明
 

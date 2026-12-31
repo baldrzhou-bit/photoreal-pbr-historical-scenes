@@ -21,7 +21,8 @@ https://github.com/baldrzhou-bit/photoreal-pbr-historical-scenes ，CC BY-NC 4.0
 
 二、软件代码
 
-scripts/ 下的 Python 脚本和 assets/ue/Optical42.ush 的着色器代码
+scripts/ 下的 Python 脚本以及 assets/ue/Optical42.ush、assets/ue/Optical44.ush、
+assets/ue/Flightline.ush 的着色器代码
 采用 PolyForm Noncommercial License 1.0.0。
 
 许可全文见 LICENSES/PolyForm-Noncommercial-1.0.0.txt
